@@ -1,8 +1,15 @@
 import {
+  BlogCategory,
   DietaryType,
   MenuCategory,
   type SiteData,
 } from '../types/cafe';
+
+export const BLOG_CATEGORIES: BlogCategory[] = [
+  BlogCategory.COFFEE_CRAFT,
+  BlogCategory.KITCHEN_NOTES,
+  BlogCategory.MUMBAI_CULTURE,
+];
 
 export const MENU_CATEGORIES: MenuCategory[] = [
   MenuCategory.HOT_COFFEE,
@@ -346,4 +353,60 @@ export const DEFAULT_SITE_DATA: SiteData = {
     },
   ],
   testimonials: [],
+  blogPosts: [
+    {
+      id: 'blog-1',
+      slug: 'single-estate-chikmagalur-coffee-everyday-pricing',
+      title: 'Why Single-Estate Chikmagalur Coffee Belongs in Your Daily Routine',
+      category: BlogCategory.COFFEE_CRAFT,
+      publishedAt: '18 Nov 2026',
+      readTime: '4 min read',
+      author: 'Rohan Deshmukh · Head Roaster',
+      excerpt:
+        'Great Indian Arabica does not need a steep luxury markup. Here is how we source shade-grown beans from Karnataka and brew them fresh from ₹110.',
+      coverImageUrl: '/src/assets/images/blog_coffee_beans_roast_1795581177191.jpg',
+      coverAlt: 'Freshly roasted single-origin Indian Arabica coffee beans beside a brass gooseneck kettle',
+      content: [
+        'For years, Mumbai coffee drinkers had to choose between quick instant brews at street corners or ₹350 lattes in formal dining rooms. When we began building our coffee bar, we asked a straightforward question: why should traceable, freshly roasted Indian coffee cost more than a full lunch?',
+        'We partner directly with family-run estates in Chikmagalur and Bababudangiri in Karnataka, where Arabica grows under silver oak canopy alongside black pepper and cardamom. Roasting in smaller weekly batches lets us preserve natural sweetness—dark chocolate, toasted hazelnut, and gentle citrus—without hiding defects behind heavy syrups.',
+        'At the counter, those same beans power both our ₹110 South Indian Filter Kaapi and our ₹160 V60 Manual Pour Over. Whether you stop in for five minutes before catching the local or spend an afternoon finishing a presentation, quality coffee stays approachable every single day.',
+      ],
+    },
+    {
+      id: 'blog-2',
+      slug: 'slow-fermented-sourdough-small-batch-kitchen',
+      title: 'Slow-Fermented Sourdough & Morning Bakes: Inside Our Small-Batch Kitchen',
+      category: BlogCategory.KITCHEN_NOTES,
+      publishedAt: '12 Nov 2026',
+      readTime: '3 min read',
+      author: 'Meera Kulkarni · Kitchen Lead',
+      excerpt:
+        'From 24-hour fermented country loaves to stone-ground basil pesto, a look at why we prepare every sandwich, pasta sauce, and croissant in-house.',
+      coverImageUrl: '/src/assets/images/blog_sourdough_baking_1795581177962.jpg',
+      coverAlt: 'Freshly baked crusty sourdough loaves and butter croissants cooling on a timber counter',
+      content: [
+        'Most budget cafés keep prices low by ordering frozen par-baked bread and bottled sauces. We take the opposite route: keeping the menu focused so every item can be made fresh from raw ingredients each morning.',
+        'Our kitchen starts at 6:00 AM pulling trays of 27-layer butter croissants and country sourdough loaves fermented for 24 hours. Slow fermentation gives our Avocado & Poached Egg Toast and Bombay Pesto Panini a crisp crust and light, digestible crumb that never feels heavy.',
+        'That same discipline carries into lunch and dinner—fresh basil leaves, toasted pine nuts, and garlic pressed daily for our pesto penne, alongside warm seasonal bakes served straight from the cooling rack.',
+      ],
+    },
+    {
+      id: 'blog-3',
+      slug: 'calm-cafe-tables-rainy-mumbai-afternoons',
+      title: 'Designing a Calm Café Table for Rainy Mumbai Afternoons',
+      category: BlogCategory.MUMBAI_CULTURE,
+      publishedAt: '04 Nov 2026',
+      readTime: '3 min read',
+      author: 'Kora Café Team',
+      excerpt:
+        'Good hospitality is more than what is on the plate—it is table height, natural daylight, acoustic warmth, and never feeling rushed out of your seat.',
+      coverImageUrl: '/src/assets/images/blog_mumbai_monsoon_chai_1795581177385.jpg',
+      coverAlt: 'Steaming stoneware cup of masala chai and notebook beside a rain-speckled arched café window in Mumbai',
+      content: [
+        'Anyone who works, studies, or catches up with friends across Mumbai knows the quiet frustration of café hunting: music too loud for conversation, chairs built for quick turnover, or tables cramped together.',
+        'We planned every corner of our space around how people actually spend their afternoons. Window nooks feature full-height daylight and accessible plug points for laptops and notebooks, while deeper banquettes offer softer seating for families and evening groups.',
+        'On rainy afternoons, a ₹95 cup of Bombay Adrak Elaichi Chai and a quiet table by the window should feel effortlessly welcoming—no minimum spend pressure, no rush, just good company and unhurried time.',
+      ],
+    },
+  ],
 };

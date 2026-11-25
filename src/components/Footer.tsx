@@ -22,6 +22,7 @@ export function Footer({ config, onNavigate }: FooterProps) {
     { label: 'About Us', route: '/about' },
     { label: 'Digital Menu', route: '/menu' },
     { label: 'Gallery', route: '/gallery' },
+    { label: 'Journal & Blog', route: '/blog' },
     { label: 'Reservations', route: '/reservations' },
     { label: 'Contact Us', route: '/contact' },
   ];

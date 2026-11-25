@@ -13,6 +13,7 @@ const NAV_LINKS: { label: string; route: PageRoute }[] = [
   { label: 'About', route: '/about' },
   { label: 'Menu', route: '/menu' },
   { label: 'Gallery', route: '/gallery' },
+  { label: 'Blog', route: '/blog' },
   { label: 'Contact', route: '/contact' },
 ];
 

@@ -3,6 +3,7 @@ import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
 import { DEFAULT_SITE_DATA } from './data/defaultCafeData';
 import { AboutPage } from './pages/AboutPage';
+import { BlogPage } from './pages/BlogPage';
 import { ContactPage } from './pages/ContactPage';
 import { GalleryPage } from './pages/GalleryPage';
 import { HomePage } from './pages/HomePage';
@@ -16,22 +17,28 @@ const VALID_ROUTES: PageRoute[] = [
   '/about',
   '/menu',
   '/gallery',
+  '/blog',
   '/reservations',
   '/contact',
   '/manage',
 ];
 
-function parseRoute(pathname: string): PageRoute {
+function parseLocation(pathname: string): { route: PageRoute; blogSlug: string | null } {
   const normalized = pathname.replace(/\/+$/, '') || '/';
-  return VALID_ROUTES.includes(normalized as PageRoute)
+  if (normalized.startsWith('/blog/')) {
+    const slug = normalized.slice('/blog/'.length).trim();
+    return { route: '/blog', blogSlug: slug || null };
+  }
+  const route = VALID_ROUTES.includes(normalized as PageRoute)
     ? (normalized as PageRoute)
     : '/';
+  return { route, blogSlug: null };
 }
 
 export default function App() {
-  const [currentRoute, setCurrentRoute] = useState<PageRoute>(() =>
-    parseRoute(window.location.pathname),
-  );
+  const initial = parseLocation(window.location.pathname);
+  const [currentRoute, setCurrentRoute] = useState<PageRoute>(initial.route);
+  const [blogSlug, setBlogSlug] = useState<string | null>(initial.blogSlug);
   const [siteData, setSiteData] = useState<SiteData>(DEFAULT_SITE_DATA);
 
   useEffect(() => {
@@ -39,7 +46,14 @@ export default function App() {
       .then((res) => (res.ok ? res.json() : null))
       .then((payload) => {
         if (payload && payload.config && Array.isArray(payload.menu)) {
-          setSiteData(payload);
+          setSiteData({
+            ...DEFAULT_SITE_DATA,
+            ...payload,
+            blogPosts:
+              Array.isArray(payload.blogPosts) && payload.blogPosts.length > 0
+                ? payload.blogPosts
+                : DEFAULT_SITE_DATA.blogPosts,
+          });
         }
       })
       .catch(() => {
@@ -49,7 +63,9 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setCurrentRoute(parseRoute(window.location.pathname));
+      const parsed = parseLocation(window.location.pathname);
+      setCurrentRoute(parsed.route);
+      setBlogSlug(parsed.blogSlug);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -58,6 +74,11 @@ export default function App() {
   // Update per-page SEO title & meta description
   useEffect(() => {
     const name = siteData.config.name;
+    const activePost =
+      currentRoute === '/blog' && blogSlug
+        ? siteData.blogPosts.find((p) => p.slug === blogSlug)
+        : null;
+
     const seoMap: Record<PageRoute, { title: string; desc: string }> = {
       '/': {
         title: `${name} — Modern Aesthetic Café in Mumbai`,
@@ -75,6 +96,15 @@ export default function App() {
         title: `Gallery — ${name} Mumbai`,
         desc: `Explore interior spaces, seating nooks, specialty coffee, and fresh food at ${name}.`,
       },
+      '/blog': activePost
+        ? {
+            title: `${activePost.title} — ${name} Journal`,
+            desc: activePost.excerpt,
+          }
+        : {
+            title: `Journal & Blog — ${name} Mumbai`,
+            desc: `Stories on Indian single-estate coffee, sourdough baking, and café culture in Mumbai from ${name}.`,
+          },
       '/reservations': {
         title: `Book a Table — ${name} Mumbai`,
         desc: `Submit a table reservation enquiry for ${name} in Mumbai.`,
@@ -85,7 +115,7 @@ export default function App() {
       },
       '/manage': {
         title: `Café Setup & Enquiries — ${name}`,
-        desc: `Manage café branding, Mumbai location, menu items, and reservation enquiries.`,
+        desc: `Manage café branding, Mumbai location, menu items, blog stories, and reservation enquiries.`,
       },
     };
 
@@ -95,13 +125,22 @@ export default function App() {
     if (descTag) {
       descTag.setAttribute('content', meta.desc);
     }
-  }, [currentRoute, siteData.config]);
+  }, [currentRoute, blogSlug, siteData.config, siteData.blogPosts]);
 
   const navigate = (route: PageRoute) => {
-    if (route !== currentRoute) {
+    if (route !== currentRoute || blogSlug !== null) {
       window.history.pushState({}, '', route);
       setCurrentRoute(route);
+      setBlogSlug(null);
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const selectBlogPost = (slug: string | null) => {
+    const targetPath = slug ? `/blog/${slug}` : '/blog';
+    window.history.pushState({}, '', targetPath);
+    setCurrentRoute('/blog');
+    setBlogSlug(slug);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -127,6 +166,15 @@ export default function App() {
         )}
         {currentRoute === '/gallery' && (
           <GalleryPage gallery={siteData.gallery} cafeName={siteData.config.name} />
+        )}
+        {currentRoute === '/blog' && (
+          <BlogPage
+            posts={siteData.blogPosts}
+            cafeName={siteData.config.name}
+            activeSlug={blogSlug}
+            onSelectPost={selectBlogPost}
+            onNavigate={navigate}
+          />
         )}
         {currentRoute === '/reservations' && (
           <ReservationsPage config={siteData.config} />

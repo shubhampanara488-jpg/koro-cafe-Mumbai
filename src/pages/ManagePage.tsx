@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
-import { MENU_CATEGORIES } from '../data/defaultCafeData';
+import { BLOG_CATEGORIES, MENU_CATEGORIES } from '../data/defaultCafeData';
 import {
+  BlogCategory,
   DietaryType,
   MenuCategory,
   ReservationStatus,
@@ -17,7 +18,7 @@ interface ManagePageProps {
   onSiteUpdated: (next: SiteData) => void;
 }
 
-type ManageTab = 'branding' | 'menu' | 'reservations' | 'reviews';
+type ManageTab = 'branding' | 'menu' | 'blog' | 'reservations' | 'reviews';
 
 export function ManagePage({ data, onSiteUpdated }: ManagePageProps) {
   const [activeTab, setActiveTab] = useState<ManageTab>('branding');
@@ -42,6 +43,14 @@ export function ManagePage({ data, onSiteUpdated }: ManagePageProps) {
   const [revContext, setRevContext] = useState('');
   const [revQuote, setRevQuote] = useState('');
   const [revRating, setRevRating] = useState(5);
+
+  // New blog post state
+  const [blogTitle, setBlogTitle] = useState('');
+  const [blogCat, setBlogCat] = useState<BlogCategory>(BlogCategory.COFFEE_CRAFT);
+  const [blogAuthor, setBlogAuthor] = useState('');
+  const [blogExcerpt, setBlogExcerpt] = useState('');
+  const [blogBody, setBlogBody] = useState('');
+  const [publishingPost, setPublishingPost] = useState(false);
 
   useEffect(() => {
     setConfigDraft(data.config);
@@ -169,6 +178,47 @@ export function ManagePage({ data, onSiteUpdated }: ManagePageProps) {
     }
   };
 
+  const handlePublishPost = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!blogTitle.trim() || !blogExcerpt.trim() || !blogBody.trim()) return;
+    setPublishingPost(true);
+    try {
+      const paragraphs = blogBody
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const res = await fetch('/api/blog', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: blogTitle.trim(),
+          category: blogCat,
+          author: blogAuthor.trim() || `${data.config.name} Team`,
+          excerpt: blogExcerpt.trim(),
+          content: paragraphs.length > 0 ? paragraphs : [blogBody.trim()],
+        }),
+      });
+      const payload = await res.json();
+      if (res.ok && payload.blogPosts) {
+        onSiteUpdated({ ...data, blogPosts: payload.blogPosts });
+        setBlogTitle('');
+        setBlogAuthor('');
+        setBlogExcerpt('');
+        setBlogBody('');
+      }
+    } finally {
+      setPublishingPost(false);
+    }
+  };
+
+  const handleDeletePost = async (id: string) => {
+    const res = await fetch(`/api/blog/${id}`, { method: 'DELETE' });
+    const payload = await res.json();
+    if (res.ok && payload.blogPosts) {
+      onSiteUpdated({ ...data, blogPosts: payload.blogPosts });
+    }
+  };
+
   return (
     <div className="pb-20">
       <section className="py-12 px-5 sm:px-8 border-b border-[#3B241B]/10">
@@ -191,6 +241,7 @@ export function ManagePage({ data, onSiteUpdated }: ManagePageProps) {
               [
                 { id: 'branding', label: 'Branding & Location' },
                 { id: 'menu', label: `Menu Items (${data.menu.length})` },
+                { id: 'blog', label: `Blog Posts (${data.blogPosts.length})` },
                 { id: 'reservations', label: 'Reservation Enquiries' },
                 { id: 'reviews', label: 'Verified Reviews' },
               ] as { id: ManageTab; label: string }[]
@@ -503,6 +554,95 @@ export function ManagePage({ data, onSiteUpdated }: ManagePageProps) {
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'blog' && (
+            <div className="space-y-6">
+              <form
+                onSubmit={handlePublishPost}
+                className="bg-[#FFFFFF] rounded-2xl p-6 border border-[#3B241B]/10 space-y-4"
+              >
+                <h2 className="font-serif text-xl font-semibold text-[#3B241B]">
+                  Publish Journal Story
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Article headline"
+                    value={blogTitle}
+                    onChange={(e) => setBlogTitle(e.target.value)}
+                    className="sm:col-span-2 h-10 px-3 rounded-lg border border-[#3B241B]/18 text-sm"
+                  />
+                  <select
+                    value={blogCat}
+                    onChange={(e) => setBlogCat(e.target.value as BlogCategory)}
+                    className="h-10 px-3 rounded-lg border border-[#3B241B]/18 text-sm"
+                  >
+                    {BLOG_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <input
+                    type="text"
+                    placeholder="Author (optional)"
+                    value={blogAuthor}
+                    onChange={(e) => setBlogAuthor(e.target.value)}
+                    className="h-10 px-3 rounded-lg border border-[#3B241B]/18 text-sm"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Short 1-sentence summary"
+                    value={blogExcerpt}
+                    onChange={(e) => setBlogExcerpt(e.target.value)}
+                    className="h-10 px-3 rounded-lg border border-[#3B241B]/18 text-sm"
+                  />
+                </div>
+                <textarea
+                  rows={4}
+                  required
+                  placeholder="Article body (separate paragraphs with a blank line)"
+                  value={blogBody}
+                  onChange={(e) => setBlogBody(e.target.value)}
+                  className="w-full p-3 rounded-lg border border-[#3B241B]/18 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={publishingPost}
+                  className="px-5 py-2 text-sm font-semibold text-[#F5EFE6] bg-[#3B241B] rounded-lg hover:bg-[#4F3226]"
+                >
+                  {publishingPost ? 'Publishing...' : 'Publish Story'}
+                </button>
+              </form>
+
+              <div className="bg-[#FFFFFF] rounded-2xl border border-[#3B241B]/10 divide-y divide-[#3B241B]/8">
+                {data.blogPosts.map((post) => (
+                  <div key={post.id} className="p-4 sm:px-6 flex items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className="text-xs text-[#8A6B4F]">
+                        {post.category} · {post.publishedAt}
+                      </p>
+                      <p className="font-serif text-base font-semibold text-[#3B241B]">
+                        {post.title}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${post.title}`}
+                      onClick={() => handleDeletePost(post.id)}
+                      className="p-2 text-[#8C3B2B] hover:bg-[#FDF2F0] rounded-md"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 ))}
               </div>

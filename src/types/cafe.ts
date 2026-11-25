@@ -85,11 +85,32 @@ export interface ReservationEnquiry {
   createdAt: string;
 }
 
+export enum BlogCategory {
+  COFFEE_CRAFT = 'Coffee Craft',
+  KITCHEN_NOTES = 'Kitchen Notes',
+  MUMBAI_CULTURE = 'Mumbai Culture',
+}
+
+export interface BlogPost {
+  id: string;
+  slug: string;
+  title: string;
+  category: BlogCategory;
+  publishedAt: string;
+  readTime: string;
+  author: string;
+  excerpt: string;
+  content: string[];
+  coverImageUrl?: string;
+  coverAlt: string;
+}
+
 export interface SiteData {
   config: CafeConfig;
   menu: MenuItem[];
   gallery: GalleryItem[];
   testimonials: Testimonial[];
+  blogPosts: BlogPost[];
 }
 
 export type PageRoute =
@@ -97,6 +118,7 @@ export type PageRoute =
   | '/about'
   | '/menu'
   | '/gallery'
+  | '/blog'
   | '/reservations'
   | '/contact'
   | '/manage';

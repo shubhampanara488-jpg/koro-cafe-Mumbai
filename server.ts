@@ -4,7 +4,9 @@ import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { DEFAULT_SITE_DATA } from './src/data/defaultCafeData.ts';
 import {
+  BlogCategory,
   ReservationStatus,
+  type BlogPost,
   type CafeConfig,
   type MenuItem,
   type ReservationEnquiry,
@@ -41,6 +43,10 @@ function ensureStore(): PersistedStore {
         menu: Array.isArray(parsed.site?.menu) ? parsed.site.menu : DEFAULT_SITE_DATA.menu,
         gallery: Array.isArray(parsed.site?.gallery) ? parsed.site.gallery : DEFAULT_SITE_DATA.gallery,
         testimonials: Array.isArray(parsed.site?.testimonials) ? parsed.site.testimonials : [],
+        blogPosts:
+          Array.isArray(parsed.site?.blogPosts) && parsed.site.blogPosts.length > 0
+            ? parsed.site.blogPosts
+            : DEFAULT_SITE_DATA.blogPosts,
       },
       reservations: Array.isArray(parsed.reservations) ? parsed.reservations : [],
     };
@@ -208,6 +214,54 @@ async function startServer() {
     res.json({ testimonials: store.site.testimonials });
   });
 
+  // Blog journal management
+  app.post('/api/blog', (req, res) => {
+    const store = ensureStore();
+    const body = req.body as Partial<BlogPost>;
+    if (!body.title?.trim() || !body.excerpt?.trim() || !Array.isArray(body.content) || body.content.length === 0) {
+      res.status(400).json({ error: 'Title, excerpt, and article content are required.' });
+      return;
+    }
+
+    const baseSlug = body.title
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const slug = store.site.blogPosts.some((p) => p.slug === baseSlug)
+      ? `${baseSlug}-${Date.now().toString().slice(-4)}`
+      : baseSlug;
+
+    const created: BlogPost = {
+      id: `blog-${Date.now()}`,
+      slug,
+      title: body.title.trim(),
+      category: body.category || BlogCategory.MUMBAI_CULTURE,
+      publishedAt: new Date().toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+      readTime: body.readTime?.trim() || '3 min read',
+      author: body.author?.trim() || `${store.site.config.name} Team`,
+      excerpt: body.excerpt.trim(),
+      content: body.content.map((p) => p.trim()).filter(Boolean),
+      coverImageUrl: body.coverImageUrl?.trim() || undefined,
+      coverAlt: body.coverAlt?.trim() || body.title.trim(),
+    };
+
+    store.site.blogPosts.unshift(created);
+    saveStore(store);
+    res.status(201).json({ post: created, blogPosts: store.site.blogPosts });
+  });
+
+  app.delete('/api/blog/:id', (req, res) => {
+    const store = ensureStore();
+    store.site.blogPosts = store.site.blogPosts.filter((p) => p.id !== req.params.id);
+    saveStore(store);
+    res.json({ blogPosts: store.site.blogPosts });
+  });
+
   // Table reservation enquiry submission & team management (FR-07)
   app.get('/api/reservations', (_req, res) => {
     const store = ensureStore();
@@ -331,8 +385,10 @@ async function startServer() {
   });
 
   app.get('/sitemap.xml', (req, res) => {
+    const store = ensureStore();
     const baseUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-    const routes = ['/', '/about', '/menu', '/gallery', '/reservations', '/contact'];
+    const blogRoutes = store.site.blogPosts.map((p) => `/blog/${p.slug}`);
+    const routes = ['/', '/about', '/menu', '/gallery', '/blog', ...blogRoutes, '/reservations', '/contact'];
     const urls = routes
       .map(
         (route) =>
